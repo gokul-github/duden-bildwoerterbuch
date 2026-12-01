@@ -42,8 +42,9 @@ const GROUP_TABS: { id: 'all' | ChapterGroup; label: string; emoji: string }[] =
   { id: 'ich', label: 'Ich & Familie', emoji: '👨‍👩‍👧' },
   { id: 'zuhause', label: 'Zuhause', emoji: '🏡' },
   { id: 'essen', label: 'Essen & Markt', emoji: '🍎' },
-  { id: 'draussen', label: 'Stadt & Laden', emoji: '🚌' },
-  { id: 'welt', label: 'Zoo & Schule', emoji: '🦁' },
+  { id: 'draussen', label: 'Stadt & Spielplatz', emoji: '🛝' },
+  { id: 'welt', label: 'Natur, Feste & Welt', emoji: '🌍' },
+  { id: 'sprache', label: 'Zahlen, Farben & Tun', emoji: '🎨' },
 ];
 
 export function App() {
@@ -279,7 +280,7 @@ export function App() {
                   </h2>
                   <p className="text-slate-600 font-semibold">
                     Wähle ein Spiel oder tippe unten auf ein Kapitel aus deinem Duden
-                    Bildwörterbuch (Seiten 6–40).
+                    Bildwörterbuch (Seiten 6–65 — komplettes Buch!).
                   </p>
 
                   {/* Article Color Legend */}
@@ -449,12 +450,21 @@ export function App() {
                           >
                             Wo ist?
                           </button>
-                          <button
-                            onClick={() => handleOpenChapter(chapter, 'article')}
-                            className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold cursor-pointer"
-                          >
-                            Artikel
-                          </button>
+                          {chapter.hasArticles === false ? (
+                            <button
+                              onClick={() => handleOpenChapter(chapter, 'memory')}
+                              className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold cursor-pointer"
+                            >
+                              Memory
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleOpenChapter(chapter, 'article')}
+                              className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold cursor-pointer"
+                            >
+                              Artikel
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -530,6 +540,7 @@ export function App() {
                 progress={progress}
                 onRecordAnswer={handleRecordAnswer}
                 onRoundComplete={handleRoundComplete}
+                onSwitchMode={(nextMode) => setMode(nextMode)}
               />
             )}
 

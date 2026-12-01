@@ -1,7 +1,9 @@
 export type BaseArticle = 'der' | 'die' | 'das';
 export type ArticleType = BaseArticle | 'die*';
 
-export type ChapterGroup = 'ich' | 'zuhause' | 'essen' | 'draussen' | 'welt';
+export type WordKind = 'noun' | 'verb' | 'adjective' | 'color' | 'number';
+
+export type ChapterGroup = 'ich' | 'zuhause' | 'essen' | 'draussen' | 'welt' | 'sprache';
 
 export interface Chapter {
   id: string;
@@ -15,13 +17,15 @@ export interface Chapter {
   themeBorder: string;
   themeAccent: string;
   description: string;
+  hasArticles?: boolean; // false for pure non-noun chapters (numbers, colors, verbs, adjectives)
 }
 
 export interface VocabWord {
   id: string;
   chapterId: string;
-  article: ArticleType;
-  baseArticle: BaseArticle;
+  wordKind: WordKind;
+  article?: ArticleType;
+  baseArticle?: BaseArticle;
   word: string;
   isPlural: boolean;
   english: string;
@@ -29,6 +33,9 @@ export interface VocabWord {
   pageNumber: number;
   starter: boolean; // Top priority everyday words for a 4-year-old
   spokenPhrase?: string; // Optional cute short phrase spoken on reward
+  colorHex?: string; // Used for Die Farben*
+  numberValue?: number; // Used for Die Zahlen*
+  oppositeHint?: string; // Used for Eigenschaften*
 }
 
 export type GameMode = 'explore' | 'find' | 'article' | 'memory';

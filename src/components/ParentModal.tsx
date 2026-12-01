@@ -90,7 +90,7 @@ export const ParentModal: React.FC<ParentModalProps> = ({
             {/* Progress Summary */}
             <section className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
               <h3 className="font-display text-lg font-bold text-slate-800">
-                Learning Progress (Pages 6–40)
+                Learning Progress (Pages 6–65)
               </h3>
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="bg-white p-3 rounded-xl border border-slate-200">

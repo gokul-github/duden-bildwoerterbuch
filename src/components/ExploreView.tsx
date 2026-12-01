@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Volume2, Sparkles, Search, Shapes, Grid2X2 } from 'lucide-react';
-import { ArticleType, Chapter, GameMode, GameSettings, VocabWord } from '../types/game';
+import { ArticleType, Chapter, GameMode, GameSettings, VocabWord, WordKind } from '../types/game';
 import { VOCAB_WORDS } from '../data/vocabulary';
 import { getArticleStyle } from '../utils/articleTheme';
 import { playPopSound, speakGerman } from '../utils/audio';
+import { formatSpokenWord } from '../utils/gameHelpers';
 import { ArticleBadge } from './ArticleBadge';
 import { WordVisual } from './WordVisual';
 
@@ -14,6 +15,13 @@ interface ExploreViewProps {
   onSwitchMode: (mode: GameMode) => void;
 }
 
+const KIND_BADGE: Record<Exclude<WordKind, 'noun'>, { label: string; bg: string; color: string; border: string }> = {
+  color: { label: 'Farbe', bg: '#FDF2F8', color: '#BE185D', border: '#F9A8D4' },
+  number: { label: 'Zahl', bg: '#EFF6FF', color: '#1D4ED8', border: '#93C5FD' },
+  verb: { label: 'Aktion', bg: '#ECFDF5', color: '#047857', border: '#6EE7B7' },
+  adjective: { label: 'Eigenschaft', bg: '#F5F3FF', color: '#6D28D9', border: '#C4B5FD' },
+};
+
 export const ExploreView: React.FC<ExploreViewProps> = ({
   chapter,
   settings,
@@ -22,6 +30,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 }) => {
   const [articleFilter, setArticleFilter] = useState<'all' | ArticleType>('all');
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
+
+  const chapterHasNouns = useMemo(() => {
+    const list = chapter ? VOCAB_WORDS.filter((w) => w.chapterId === chapter.id) : VOCAB_WORDS;
+    return list.some((w) => w.wordKind === 'noun');
+  }, [chapter]);
 
   const chapterWords = useMemo(() => {
     let list = chapter
@@ -40,8 +53,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const handleTapWord = (word: VocabWord) => {
     setActiveWordId(word.id);
     playPopSound(settings.soundEffects);
-    const spoken = `${word.baseArticle} ${word.word}`;
-    speakGerman(spoken, settings.speechRate);
+    speakGerman(formatSpokenWord(word), settings.speechRate);
     onWordHeard(word.id);
   };
 
@@ -91,13 +103,15 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             <Search className="w-4 h-4" />
             <span>Wo ist...?</span>
           </button>
-          <button
-            onClick={() => onSwitchMode('article')}
-            className="card-tactile flex items-center gap-2 bg-sky-500 hover:bg-sky-400 text-white font-bold px-4 py-2.5 rounded-2xl border-b-4 border-sky-700 cursor-pointer"
-          >
-            <Shapes className="w-4 h-4" />
-            <span>der / die / das</span>
-          </button>
+          {chapterHasNouns && (
+            <button
+              onClick={() => onSwitchMode('article')}
+              className="card-tactile flex items-center gap-2 bg-sky-500 hover:bg-sky-400 text-white font-bold px-4 py-2.5 rounded-2xl border-b-4 border-sky-700 cursor-pointer"
+            >
+              <Shapes className="w-4 h-4" />
+              <span>der / die / das</span>
+            </button>
+          )}
           <button
             onClick={() => onSwitchMode('memory')}
             className="card-tactile flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-4 py-2.5 rounded-2xl border-b-4 border-emerald-700 cursor-pointer"
@@ -108,44 +122,46 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         </div>
       </div>
 
-      {/* Color-Coded Article Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl p-3 border-2 border-amber-100 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setArticleFilter('all')}
-            className={`px-3.5 py-1.5 rounded-xl font-bold text-sm cursor-pointer transition ${
-              articleFilter === 'all'
-                ? 'bg-slate-800 text-white shadow'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            Alle ({chapterWords.length})
-          </button>
-          {(['der', 'die', 'das', 'die*'] as ArticleType[]).map((art) => {
-            const st = getArticleStyle(art);
-            const active = articleFilter === art;
-            return (
-              <button
-                key={art}
-                onClick={() => setArticleFilter(art)}
-                className="px-3.5 py-1.5 rounded-xl font-bold text-sm cursor-pointer transition border-2"
-                style={{
-                  backgroundColor: active ? st.bgPill : st.bgLight,
-                  color: active ? '#FFFFFF' : st.color,
-                  borderColor: st.border,
-                }}
-              >
-                {art === 'die*' ? 'die* (viele!)' : art}
-              </button>
-            );
-          })}
-        </div>
+      {/* Color-Coded Article Filter Bar (shown when nouns exist) */}
+      {chapterHasNouns && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl p-3 border-2 border-amber-100 shadow-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setArticleFilter('all')}
+              className={`px-3.5 py-1.5 rounded-xl font-bold text-sm cursor-pointer transition ${
+                articleFilter === 'all'
+                  ? 'bg-slate-800 text-white shadow'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Alle ({chapterWords.length})
+            </button>
+            {(['der', 'die', 'das', 'die*'] as ArticleType[]).map((art) => {
+              const st = getArticleStyle(art);
+              const active = articleFilter === art;
+              return (
+                <button
+                  key={art}
+                  onClick={() => setArticleFilter(art)}
+                  className="px-3.5 py-1.5 rounded-xl font-bold text-sm cursor-pointer transition border-2"
+                  style={{
+                    backgroundColor: active ? st.bgPill : st.bgLight,
+                    color: active ? '#FFFFFF' : st.color,
+                    borderColor: st.border,
+                  }}
+                >
+                  {art === 'die*' ? 'die* (viele!)' : art}
+                </button>
+              );
+            })}
+          </div>
 
-        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl">
-          <Sparkles className="w-4 h-4 text-amber-500" />
-          <span>* Sternchen = Mehrzahl (immer „die“!)</span>
+          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl">
+            <Sparkles className="w-4 h-4 text-amber-500" />
+            <span>* Sternchen = Mehrzahl (immer „die“!)</span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Picture Cards Grid */}
       {chapterWords.length === 0 ? (
@@ -163,8 +179,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {chapterWords.map((word) => {
-            const st = getArticleStyle(word.article);
+            const isNoun = word.wordKind === 'noun' && Boolean(word.article);
+            const nounStyle = isNoun && word.article ? getArticleStyle(word.article) : null;
+            const kindStyle = !isNoun
+              ? KIND_BADGE[word.wordKind as Exclude<WordKind, 'noun'>]
+              : null;
+
+            const borderColor = nounStyle?.border || kindStyle?.border || '#CBD5E1';
+            const bgLight = nounStyle?.bgLight || kindStyle?.bg || '#F8FAFC';
+            const iconColor = nounStyle?.color || kindStyle?.color || '#334155';
             const isActive = activeWordId === word.id;
+
             return (
               <button
                 key={word.id}
@@ -173,16 +198,28 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   isActive ? 'animate-pop ring-4 ring-amber-300' : ''
                 }`}
                 style={{
-                  borderColor: st.border,
+                  borderColor,
                   borderBottomWidth: '6px',
-                  backgroundColor: isActive ? st.bgLight : '#FFFFFF',
+                  backgroundColor: isActive ? bgLight : '#FFFFFF',
                 }}
               >
                 <div className="w-full flex items-center justify-between mb-1">
-                  <ArticleBadge article={word.article} size="sm" />
+                  {word.article ? (
+                    <ArticleBadge article={word.article} size="sm" />
+                  ) : (
+                    <span
+                      className="text-xs font-extrabold px-2 py-0.5 rounded-lg"
+                      style={{
+                        backgroundColor: kindStyle?.bg,
+                        color: kindStyle?.color,
+                      }}
+                    >
+                      {kindStyle?.label}
+                    </span>
+                  )}
                   <span
                     className="w-7 h-7 rounded-full flex items-center justify-center transition"
-                    style={{ backgroundColor: st.bgLight, color: st.color }}
+                    style={{ backgroundColor: bgLight, color: iconColor }}
                   >
                     <Volume2 className="w-4 h-4" />
                   </span>
@@ -196,6 +233,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   <div className="font-display text-lg sm:text-xl font-bold text-slate-800 leading-tight break-words">
                     {word.word}
                   </div>
+                  {word.oppositeHint && (
+                    <div className="text-[11px] font-bold text-purple-600 mt-0.5">
+                      ↔ {word.oppositeHint}
+                    </div>
+                  )}
                   {settings.showEnglish && (
                     <div className="text-xs text-slate-500 font-semibold mt-0.5">
                       {word.english}

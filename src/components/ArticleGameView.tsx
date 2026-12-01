@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Volume2, ArrowRight, Sparkles } from 'lucide-react';
-import { BaseArticle, Chapter, GameSettings, PlayerProgress, VocabWord } from '../types/game';
+import { Volume2, ArrowRight, Sparkles, Search } from 'lucide-react';
+import { BaseArticle, Chapter, GameMode, GameSettings, PlayerProgress, VocabWord } from '../types/game';
 import { ARTICLE_THEMES, getArticleStyle } from '../utils/articleTheme';
 import { playGentleTryAgain, playSuccessChime, speakGerman } from '../utils/audio';
 import { getWordsForSession, pickRoundWords } from '../utils/gameHelpers';
@@ -13,6 +13,7 @@ interface ArticleGameViewProps {
   progress: PlayerProgress;
   onRecordAnswer: (wordId: string, mode: 'article', correct: boolean) => void;
   onRoundComplete: (starsEarned: number) => void;
+  onSwitchMode?: (mode: GameMode) => void;
 }
 
 const ROUND_LENGTH = 5;
@@ -23,9 +24,10 @@ export const ArticleGameView: React.FC<ArticleGameViewProps> = ({
   progress,
   onRecordAnswer,
   onRoundComplete,
+  onSwitchMode,
 }) => {
   const pool = useMemo(
-    () => getWordsForSession(chapter ? chapter.id : 'all', settings),
+    () => getWordsForSession(chapter ? chapter.id : 'all', settings, { nounsOnly: true }),
     [chapter, settings]
   );
 
@@ -67,7 +69,38 @@ export const ArticleGameView: React.FC<ArticleGameViewProps> = ({
     }
   }, [currentWord, questionIndex, settings.autoSpeak, solved, speakWordOnly]);
 
-  if (!currentWord) return null;
+  // Chapters like Zahlen, Farben, Tätigkeiten, Eigenschaften have no der/die/das nouns
+  if (pool.length === 0 || !currentWord || !currentWord.article || !currentWord.baseArticle) {
+    return (
+      <div className="max-w-xl mx-auto bg-white rounded-3xl p-8 text-center border-3 border-amber-200 shadow-sm space-y-4">
+        <div className="text-5xl">{chapter ? chapter.emoji : '✨'}</div>
+        <h2 className="font-display text-2xl font-extrabold text-slate-800">
+          Hier gibt es kein „der, die, das“!
+        </h2>
+        <p className="text-slate-600 font-semibold">
+          In „{chapter?.title}“ lernst du {chapter?.english} ohne Artikel. Probier lieber das
+          Suchspiel oder Memory!
+        </p>
+        {onSwitchMode && (
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <button
+              onClick={() => onSwitchMode('find')}
+              className="card-tactile inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-amber-950 font-display font-bold px-5 py-3 rounded-2xl border-b-4 border-amber-600 cursor-pointer"
+            >
+              <Search className="w-5 h-5" />
+              <span>Wo ist...? spielen</span>
+            </button>
+            <button
+              onClick={() => onSwitchMode('memory')}
+              className="card-tactile inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold px-5 py-3 rounded-2xl border-b-4 border-emerald-700 cursor-pointer"
+            >
+              <span>Memory spielen</span>
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   const solvedStyle = getArticleStyle(currentWord.article);
 

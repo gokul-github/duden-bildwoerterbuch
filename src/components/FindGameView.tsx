@@ -3,7 +3,12 @@ import { Volume2, Lightbulb, ArrowRight } from 'lucide-react';
 import { Chapter, GameSettings, PlayerProgress, VocabWord } from '../types/game';
 import { getArticleStyle } from '../utils/articleTheme';
 import { playGentleTryAgain, playSuccessChime, speakGerman } from '../utils/audio';
-import { buildFindChoices, getWordsForSession, pickRoundWords } from '../utils/gameHelpers';
+import {
+  buildFindChoices,
+  formatSpokenWord,
+  getWordsForSession,
+  pickRoundWords,
+} from '../utils/gameHelpers';
 import { ArticleBadge } from './ArticleBadge';
 import { WordVisual } from './WordVisual';
 
@@ -62,7 +67,7 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
 
   const speakPrompt = useCallback(
     (target: VocabWord) => {
-      speakGerman(`Wo ist ${target.baseArticle} ${target.word}?`, settings.speechRate);
+      speakGerman(`Wo ist ${formatSpokenWord(target)}?`, settings.speechRate);
     },
     [settings.speechRate]
   );
@@ -76,19 +81,23 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
 
   if (!currentTarget) return null;
 
-  const targetStyle = getArticleStyle(currentTarget.article);
+  const isTargetNoun = currentTarget.wordKind === 'noun' && Boolean(currentTarget.article);
+  const targetStyle =
+    isTargetNoun && currentTarget.article ? getArticleStyle(currentTarget.article) : null;
 
   const handleChoiceTap = (chosen: VocabWord) => {
     if (solved) return;
+
+    const spokenChosen = formatSpokenWord(chosen);
+    const spokenTarget = formatSpokenWord(currentTarget);
 
     if (chosen.id === currentTarget.id) {
       setSolved(true);
       playSuccessChime(settings.soundEffects);
       const celebrationPhrase =
-        currentTarget.spokenPhrase ||
-        `Super! Das ist ${currentTarget.baseArticle} ${currentTarget.word}!`;
+        currentTarget.spokenPhrase || `Super! Das ist ${spokenTarget}!`;
       speakGerman(celebrationPhrase, settings.speechRate);
-      setFeedbackMsg(`Super! Das ist ${currentTarget.baseArticle} ${currentTarget.word}!`);
+      setFeedbackMsg(`Super! Das ist ${spokenTarget}!`);
       onRecordAnswer(currentTarget.id, 'find', !missedThisQuestion);
       if (!missedThisQuestion) {
         setFirstTryCorrectCount((c) => c + 1);
@@ -97,8 +106,8 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
       setWiggleId(chosen.id);
       setMissedThisQuestion(true);
       playGentleTryAgain(settings.soundEffects);
-      speakGerman(`Das ist ${chosen.baseArticle} ${chosen.word}. Probier noch einmal!`, settings.speechRate);
-      setFeedbackMsg(`Das ist ${chosen.baseArticle} ${chosen.word} — probier noch einmal!`);
+      speakGerman(`Das ist ${spokenChosen}. Probier noch einmal!`, settings.speechRate);
+      setFeedbackMsg(`Das ist ${spokenChosen} — probier noch einmal!`);
       setTimeout(() => setWiggleId(null), 450);
     }
   };
@@ -147,8 +156,10 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
       <div
         className="rounded-3xl p-6 text-center border-3 shadow-sm transition-colors"
         style={{
-          backgroundColor: showColorHint || solved ? targetStyle.bgLight : '#FFFFFF',
-          borderColor: showColorHint || solved ? targetStyle.border : '#FDE68A',
+          backgroundColor:
+            (showColorHint || solved) && targetStyle ? targetStyle.bgLight : '#FFFFFF',
+          borderColor:
+            (showColorHint || solved) && targetStyle ? targetStyle.border : '#FDE68A',
         }}
       >
         <div className="flex flex-wrap items-center justify-center gap-3 mb-3">
@@ -160,7 +171,7 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
             <span>Noch einmal hören</span>
           </button>
 
-          {!solved && (
+          {!solved && isTargetNoun && (
             <button
               onClick={() => setShowColorHint((h) => !h)}
               className="card-tactile inline-flex items-center gap-1.5 bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold text-sm px-4 py-3 rounded-2xl border-b-4 border-purple-300 cursor-pointer"
@@ -176,7 +187,9 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
           <span className="font-display text-2xl sm:text-3xl font-bold text-slate-700">
             Wo ist
           </span>
-          <ArticleBadge article={currentTarget.article} size="lg" />
+          {currentTarget.article && (
+            <ArticleBadge article={currentTarget.article} size="lg" />
+          )}
           <span className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900">
             {currentTarget.word}?
           </span>
@@ -202,7 +215,7 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
         {choices.map((choice) => {
           const isCorrect = solved && choice.id === currentTarget.id;
           const isWiggling = wiggleId === choice.id;
-          const cStyle = getArticleStyle(choice.article);
+          const cStyle = choice.article ? getArticleStyle(choice.article) : null;
 
           return (
             <button
@@ -223,7 +236,7 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
               {solved && (
                 <div className="mt-3 flex flex-col items-center gap-1">
                   <div className="flex items-center gap-1.5">
-                    <ArticleBadge article={choice.article} size="sm" />
+                    {choice.article && <ArticleBadge article={choice.article} size="sm" />}
                     <span className="font-display font-bold text-lg text-slate-800">
                       {choice.word}
                     </span>
@@ -231,13 +244,17 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
                 </div>
               )}
 
-              {!solved && showColorHint && choice.article === currentTarget.article && (
-                <span
-                  className="absolute top-3 right-3 w-4 h-4 rounded-full"
-                  style={{ backgroundColor: cStyle.bgPill }}
-                  title={cStyle.hint}
-                />
-              )}
+              {!solved &&
+                showColorHint &&
+                isTargetNoun &&
+                cStyle &&
+                choice.article === currentTarget.article && (
+                  <span
+                    className="absolute top-3 right-3 w-4 h-4 rounded-full"
+                    style={{ backgroundColor: cStyle.bgPill }}
+                    title={cStyle.hint}
+                  />
+                )}
             </button>
           );
         })}

@@ -10,11 +10,23 @@ export function shuffleArray<T>(items: T[]): T[] {
   return arr;
 }
 
+export function formatSpokenWord(word: VocabWord): string {
+  if (word.wordKind === 'noun' && word.baseArticle) {
+    return `${word.baseArticle} ${word.word}`;
+  }
+  return word.word;
+}
+
 export function getWordsForSession(
   chapterId: string | 'all',
-  settings: GameSettings
+  settings: GameSettings,
+  options?: { nounsOnly?: boolean }
 ): VocabWord[] {
   let pool = VOCAB_WORDS;
+
+  if (options?.nounsOnly) {
+    pool = pool.filter((w) => w.wordKind === 'noun' && Boolean(w.baseArticle));
+  }
 
   if (chapterId !== 'all') {
     pool = pool.filter((w) => w.chapterId === chapterId);
@@ -61,7 +73,15 @@ export function pickRoundWords(
 
 export function buildFindChoices(target: VocabWord, pool: VocabWord[], choiceCount = 4): VocabWord[] {
   const others = shuffleArray(pool.filter((w) => w.id !== target.id));
-  // If chapter pool has < 4 words, supplement from full VOCAB_WORDS
+  // If chapter pool has < 4 words, supplement from same wordKind or full VOCAB_WORDS
+  if (others.length < choiceCount - 1) {
+    const sameKind = shuffleArray(
+      VOCAB_WORDS.filter(
+        (w) => w.id !== target.id && w.wordKind === target.wordKind && !others.some((o) => o.id === w.id)
+      )
+    );
+    others.push(...sameKind);
+  }
   if (others.length < choiceCount - 1) {
     const extra = shuffleArray(
       VOCAB_WORDS.filter((w) => w.id !== target.id && !others.some((o) => o.id === w.id))
@@ -106,8 +126,10 @@ export function getMasteryStats(progress: PlayerProgress) {
     if (totalCorrect >= 2 && totalCorrect / Math.max(1, totalAttempts) >= 0.75) {
       masteredWords += 1;
     }
-    byArticle[word.baseArticle].correct += stat.articleCorrect;
-    byArticle[word.baseArticle].attempts += stat.articleAttempts;
+    if (word.baseArticle) {
+      byArticle[word.baseArticle].correct += stat.articleCorrect;
+      byArticle[word.baseArticle].attempts += stat.articleAttempts;
+    }
   }
 
   return {

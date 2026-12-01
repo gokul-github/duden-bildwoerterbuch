@@ -124,6 +124,53 @@ function CustomSvgIcon({ id }: { id: string }) {
   }
 }
 
+function ColorFeatherSvg({ colorHex }: { colorHex: string }) {
+  if (colorHex === 'rainbow') {
+    return (
+      <svg viewBox="0 0 80 80" className="w-full h-full" aria-hidden="true">
+        <defs>
+          <linearGradient id="buntGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#EF4444" />
+            <stop offset="25%" stopColor="#FACC15" />
+            <stop offset="50%" stopColor="#22C55E" />
+            <stop offset="75%" stopColor="#3B82F6" />
+            <stop offset="100%" stopColor="#A855F7" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M58 14 C38 14, 24 30, 22 52 C38 50, 56 36, 58 14 Z"
+          fill="url(#buntGrad)"
+          stroke="#475569"
+          strokeWidth="2.5"
+        />
+        <line x1="16" y1="64" x2="54" y2="18" stroke="#334155" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  const isVeryLight = colorHex.toUpperCase() === '#F8FAFC';
+  return (
+    <svg viewBox="0 0 80 80" className="w-full h-full" aria-hidden="true">
+      <path
+        d="M58 14 C38 14, 24 30, 22 52 C38 50, 56 36, 58 14 Z"
+        fill={colorHex}
+        stroke={isVeryLight ? '#64748B' : '#334155'}
+        strokeWidth="2.5"
+      />
+      <line
+        x1="16"
+        y1="64"
+        x2="54"
+        y2="18"
+        stroke={isVeryLight ? '#64748B' : '#1E293B'}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+    </svg>
+  );
+}
+
 const CUSTOM_SVG_IDS = new Set([
   'bad_badeente',
   'lad_brezel',
@@ -143,6 +190,39 @@ export const WordVisual: React.FC<WordVisualProps> = ({ word, size = 'md' }) => 
     size === 'lg' ? 'text-7xl' : size === 'sm' ? 'text-4xl' : 'text-5xl';
   const pluralEmojiSize =
     size === 'lg' ? 'text-4xl' : size === 'sm' ? 'text-2xl' : 'text-3xl';
+
+  if (word.wordKind === 'color' && word.colorHex) {
+    return (
+      <div className={`relative flex items-center justify-center select-none ${boxSize}`}>
+        <ColorFeatherSvg colorHex={word.colorHex} />
+      </div>
+    );
+  }
+
+  if (word.wordKind === 'number' && word.numberValue !== undefined) {
+    const val = word.numberValue;
+    const textClass =
+      size === 'lg' ? 'text-5xl' : size === 'sm' ? 'text-2xl' : 'text-3xl';
+    return (
+      <div
+        className={`relative flex flex-col items-center justify-center select-none rounded-2xl bg-sky-50 border-2 border-sky-200 ${boxSize}`}
+      >
+        <span className={`font-display font-extrabold text-sky-700 leading-none ${textClass}`}>
+          {val}
+        </span>
+        {val <= 10 && (
+          <div className="flex flex-wrap justify-center gap-0.5 px-1.5 mt-1">
+            {Array.from({ length: val }).map((_, idx) => (
+              <span
+                key={idx}
+                className={`${size === 'sm' ? 'w-1.5 h-1.5' : 'w-2 h-2'} rounded-full bg-amber-400 border border-amber-600`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (CUSTOM_SVG_IDS.has(word.id)) {
     return (

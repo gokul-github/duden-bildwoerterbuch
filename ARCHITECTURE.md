@@ -1,6 +1,6 @@
 # Architecture — Duden Bildwörterbuch Kinder-Lernspiel
 
-An interactive, browser-based German vocabulary and article-learning game designed for a 4-year-old expat child, built from **Duden Bildwörterbuch für Kinder** (pages 6–40).
+An interactive, browser-based German vocabulary and article-learning game designed for a 4-year-old expat child, built from **Duden Bildwörterbuch für Kinder** (complete book: pages 6–65).
 
 ---
 
@@ -49,7 +49,7 @@ flowchart TD
     end
 
     subgraph Core["Data, Helpers & Browser APIs"]
-        Vocab["data/vocabulary.ts (18 Chapters, Words, Stickers)"]
+        Vocab["data/vocabulary.ts (33 Chapters, Words, Stickers)"]
         Helpers["utils/gameHelpers.ts (Adaptive Rounds & Mastery)"]
         Theme["utils/articleTheme.ts (der/die/das Color & Mascot Map)"]
         Audio["utils/audio.ts (speechSynthesis de-DE + AudioContext)"]
@@ -106,9 +106,11 @@ flowchart TD
 ## 5. Key Subsystems
 
 ### 5.1 Vocabulary & Pedagogical Model (`src/data/vocabulary.ts`, `src/utils/articleTheme.ts`)
-- Covers **18 chapters** from Duden pages 6–40 (*Ich und du*, *Die Familie*, *Das Haus*, *Die Küche*, *Das Frühstück*, *Das Mittagessen*, *Das Wohnzimmer*, *Das Bad*, *Das Kinderzimmer*, *Die Kleidung*, *Die Stadt*, *Der Laden*, *Der Supermarkt*, *Der Markt*, *Die Baustelle*, *Der Zoo*, *Das Krankenhaus*, *Die Schule*).
+- Covers all **33 chapters** across Duden pages 6–65, including nouns (*Der Spielplatz*, *Der Verkehr*, *Der Bauernhof*, *Der Wald*, *Der Ausflug*, *Die Jahreszeiten\**, *Die Feste\**, *Das Wetter*, *Die Erde & Der Weltraum*, etc.) as well as non-noun concepts (*Die Zahlen\**, *Die Farben\**, *Tätigkeiten\**, *Eigenschaften\**, and *Der Sport* activities).
 - Each `VocabWord` stores:
-  - `article` (`'der' | 'die' | 'das' | 'die*'`), `baseArticle`, and `isPlural`
+  - `wordKind` (`'noun' | 'verb' | 'adjective' | 'color' | 'number'`)
+  - `article` (`'der' | 'die' | 'das' | 'die*'`), `baseArticle`, and `isPlural` for nouns
+  - `colorHex` for colors, `numberValue` for numbers, and `oppositeHint` for adjectives
   - `starter: boolean` to separate core everyday 4-year-old words from the full book vocabulary
   - `pageNumber` referencing the original Duden page
 - **Color & Mascot Coding**:
@@ -116,6 +118,7 @@ flowchart TD
   - `die` → Rose-Red (`🦊 Roter Fuchs`)
   - `das` → Green (`🐸 Grüner Frosch`)
   - `die*` → Purple (`★` Mehrzahl / plural badge + multi-emoji cluster in `WordVisual.tsx`)
+  - Non-nouns (`color`, `number`, `verb`, `adjective`) omit `der/die/das` buckets and feature custom color-feather SVGs, counted dot grids, and full support in **Entdecken**, **Wo ist...?**, and **Memory**.
 
 ### 5.2 Adaptive Round Selection (`src/utils/gameHelpers.ts`)
 - `getWordsForSession` filters words by chapter (or parent-selected `focusChapterIds`) and `starterOnly` preference.

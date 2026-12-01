@@ -3,7 +3,12 @@ import { RotateCcw } from 'lucide-react';
 import { Chapter, GameSettings, PlayerProgress, VocabWord } from '../types/game';
 import { getArticleStyle } from '../utils/articleTheme';
 import { playPopSound, playSuccessChime, speakGerman } from '../utils/audio';
-import { getWordsForSession, pickRoundWords, shuffleArray } from '../utils/gameHelpers';
+import {
+  formatSpokenWord,
+  getWordsForSession,
+  pickRoundWords,
+  shuffleArray,
+} from '../utils/gameHelpers';
 import { ArticleBadge } from './ArticleBadge';
 import { WordVisual } from './WordVisual';
 
@@ -68,7 +73,7 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
     if (flippedIds.includes(card.uid) || matchedWordIds.includes(card.word.id)) return;
 
     playPopSound(settings.soundEffects);
-    speakGerman(`${card.word.baseArticle} ${card.word.word}`, settings.speechRate);
+    speakGerman(formatSpokenWord(card.word), settings.speechRate);
     onWordHeard(card.word.id);
 
     const nextFlipped = [...flippedIds, card.uid];
@@ -123,7 +128,7 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
         {cards.map((card) => {
           const isMatched = matchedWordIds.includes(card.word.id);
           const isFaceUp = isMatched || flippedIds.includes(card.uid);
-          const st = getArticleStyle(card.word.article);
+          const st = card.word.article ? getArticleStyle(card.word.article) : null;
 
           return (
             <button
@@ -138,15 +143,17 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
               }`}
               style={{
                 borderBottomWidth: '6px',
-                borderColor: isFaceUp ? st.border : '#D97706',
-                backgroundColor: isMatched ? st.bgLight : isFaceUp ? '#FFFFFF' : undefined,
+                borderColor: isFaceUp ? st?.border || '#93C5FD' : '#D97706',
+                backgroundColor: isMatched ? st?.bgLight || '#ECFDF5' : isFaceUp ? '#FFFFFF' : undefined,
               }}
             >
               {isFaceUp ? (
                 <>
                   <WordVisual word={card.word} size="sm" />
                   <div className="mt-1.5 flex flex-col items-center gap-0.5">
-                    <ArticleBadge article={card.word.article} size="sm" />
+                    {card.word.article && (
+                      <ArticleBadge article={card.word.article} size="sm" />
+                    )}
                     <span className="font-display text-xs sm:text-sm font-bold text-slate-800 leading-tight text-center">
                       {card.word.word}
                     </span>
