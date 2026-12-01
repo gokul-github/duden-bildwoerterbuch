@@ -17,7 +17,7 @@ interface MemoryGameViewProps {
   settings: GameSettings;
   progress: PlayerProgress;
   onWordHeard: (wordId: string) => void;
-  onRoundComplete: (starsEarned: number) => void;
+  onRoundComplete: (starsEarned: number, isAllCorrect: boolean) => void;
 }
 
 interface MemoryCard {
@@ -51,12 +51,16 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
   const [cards, setCards] = useState<MemoryCard[]>(buildDeck);
   const [flippedIds, setFlippedIds] = useState<string[]>([]);
   const [matchedWordIds, setMatchedWordIds] = useState<string[]>([]);
+  const [seenCardIds, setSeenCardIds] = useState<string[]>([]);
+  const [hadKnownMistake, setHadKnownMistake] = useState(false);
   const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     setCards(buildDeck());
     setFlippedIds([]);
     setMatchedWordIds([]);
+    setSeenCardIds([]);
+    setHadKnownMistake(false);
     setLocked(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapter?.id, settings.starterOnly]);
@@ -65,6 +69,8 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
     setCards(buildDeck());
     setFlippedIds([]);
     setMatchedWordIds([]);
+    setSeenCardIds([]);
+    setHadKnownMistake(false);
     setLocked(false);
   };
 
@@ -91,10 +97,27 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
           setLocked(false);
 
           if (nextMatched.length === cards.length / 2) {
-            setTimeout(() => onRoundComplete(4), 500);
+            setTimeout(() => onRoundComplete(4, !hadKnownMistake), 500);
           }
         }, 450);
       } else {
+        // Count as a memory mistake if she already saw the partner of firstCard or card earlier
+        const firstPartnerSeen =
+          firstCard &&
+          seenCardIds.some(
+            (uid) =>
+              uid !== firstCard.uid &&
+              (uid === `${firstCard.word.id}_a` || uid === `${firstCard.word.id}_b`)
+          );
+        const secondSeenBefore = seenCardIds.includes(card.uid);
+        const mistakeNow = Boolean(firstPartnerSeen || secondSeenBefore);
+        if (mistakeNow) {
+          setHadKnownMistake(true);
+        }
+        setSeenCardIds((prev) =>
+          Array.from(new Set([...prev, ...(firstCard ? [firstCard.uid] : []), card.uid]))
+        );
+
         setTimeout(() => {
           setFlippedIds([]);
           setLocked(false);

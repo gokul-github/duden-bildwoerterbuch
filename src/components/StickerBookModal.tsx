@@ -4,16 +4,19 @@ import { STICKERS } from '../data/vocabulary';
 import { GameSettings } from '../types/game';
 import { getArticleStyle } from '../utils/articleTheme';
 import { playPopSound, speakGerman } from '../utils/audio';
+import { PERFECT_ROUNDS_FOR_STICKER } from '../utils/gameHelpers';
 import { ArticleBadge } from './ArticleBadge';
 
 interface StickerBookModalProps {
   unlockedStickers: string[];
+  perfectRoundsTowardSticker: number;
   settings: GameSettings;
   onClose: () => void;
 }
 
 export const StickerBookModal: React.FC<StickerBookModalProps> = ({
   unlockedStickers,
+  perfectRoundsTowardSticker,
   settings,
   onClose,
 }) => {
@@ -27,6 +30,9 @@ export const StickerBookModal: React.FC<StickerBookModalProps> = ({
             </h2>
             <p className="text-sm font-bold text-amber-800">
               {unlockedStickers.length} von {STICKERS.length} Stickern gesammelt!
+            </p>
+            <p className="text-xs font-bold text-purple-700 mt-0.5">
+              Nächster Sticker: {perfectRoundsTowardSticker} / {PERFECT_ROUNDS_FOR_STICKER} Runden ohne Fehler 🌟
             </p>
           </div>
           <button

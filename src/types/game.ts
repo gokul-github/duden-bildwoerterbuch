@@ -71,6 +71,7 @@ export interface PlayerProgress {
   streak: number;
   bestStreak: number;
   unlockedStickers: string[];
+  perfectRoundsTowardSticker: number; // 0..2; at 3 all-correct rounds, unlocks a sticker
   wordStats: Record<string, WordProgress>;
   completedRounds: number;
 }

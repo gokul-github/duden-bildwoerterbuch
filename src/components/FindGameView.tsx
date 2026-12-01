@@ -17,7 +17,7 @@ interface FindGameViewProps {
   settings: GameSettings;
   progress: PlayerProgress;
   onRecordAnswer: (wordId: string, mode: 'find', correct: boolean) => void;
-  onRoundComplete: (starsEarned: number) => void;
+  onRoundComplete: (starsEarned: number, isAllCorrect: boolean) => void;
 }
 
 const ROUND_LENGTH = 5;
@@ -114,8 +114,9 @@ export const FindGameView: React.FC<FindGameViewProps> = ({
 
   const handleNext = () => {
     if (questionIndex + 1 >= targets.length) {
+      const allCorrect = firstTryCorrectCount === targets.length;
       const earned = Math.max(2, firstTryCorrectCount + (solved ? 1 : 0));
-      onRoundComplete(earned);
+      onRoundComplete(earned, allCorrect);
     } else {
       const nextIdx = questionIndex + 1;
       const nextTarget = targets[nextIdx];

@@ -91,6 +91,8 @@ export function buildFindChoices(target: VocabWord, pool: VocabWord[], choiceCou
   return shuffleArray([target, ...others.slice(0, choiceCount - 1)]);
 }
 
+export const PERFECT_ROUNDS_FOR_STICKER = 3;
+
 export function pickNextStickerToUnlock(
   chapterId: string | 'all',
   unlockedStickers: string[]
@@ -103,6 +105,37 @@ export function pickNextStickerToUnlock(
     if (chapterMatch) return chapterMatch;
   }
   return locked[Math.floor(Math.random() * locked.length)];
+}
+
+export function evaluateStickerUnlock(
+  currentPerfectCount: number,
+  isAllCorrect: boolean,
+  chapterId: string | 'all',
+  unlockedStickers: string[]
+): {
+  nextPerfectCount: number;
+  unlockedSticker: StickerDef | null;
+} {
+  if (!isAllCorrect) {
+    return {
+      nextPerfectCount: currentPerfectCount,
+      unlockedSticker: null,
+    };
+  }
+
+  const incremented = currentPerfectCount + 1;
+  if (incremented >= PERFECT_ROUNDS_FOR_STICKER) {
+    const unlockedSticker = pickNextStickerToUnlock(chapterId, unlockedStickers);
+    return {
+      nextPerfectCount: 0,
+      unlockedSticker,
+    };
+  }
+
+  return {
+    nextPerfectCount: incremented,
+    unlockedSticker: null,
+  };
 }
 
 export function getMasteryStats(progress: PlayerProgress) {

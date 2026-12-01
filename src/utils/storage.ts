@@ -17,6 +17,7 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   streak: 0,
   bestStreak: 0,
   unlockedStickers: ['stk_badeente'], // Start with 1 friendly welcome sticker!
+  perfectRoundsTowardSticker: 0,
   wordStats: {},
   completedRounds: 0,
 };
@@ -50,6 +51,10 @@ export function loadProgress(): PlayerProgress {
       unlockedStickers: Array.isArray(parsed.unlockedStickers)
         ? parsed.unlockedStickers
         : DEFAULT_PROGRESS.unlockedStickers,
+      perfectRoundsTowardSticker:
+        typeof parsed.perfectRoundsTowardSticker === 'number'
+          ? parsed.perfectRoundsTowardSticker
+          : 0,
       wordStats: parsed.wordStats || {},
     };
   } catch {

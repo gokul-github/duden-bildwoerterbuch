@@ -12,7 +12,7 @@ interface ArticleGameViewProps {
   settings: GameSettings;
   progress: PlayerProgress;
   onRecordAnswer: (wordId: string, mode: 'article', correct: boolean) => void;
-  onRoundComplete: (starsEarned: number) => void;
+  onRoundComplete: (starsEarned: number, isAllCorrect: boolean) => void;
   onSwitchMode?: (mode: GameMode) => void;
 }
 
@@ -128,8 +128,9 @@ export const ArticleGameView: React.FC<ArticleGameViewProps> = ({
 
   const handleNext = () => {
     if (questionIndex + 1 >= targets.length) {
+      const allCorrect = firstTryCorrectCount === targets.length;
       const earned = Math.max(2, firstTryCorrectCount + (solved ? 1 : 0));
-      onRoundComplete(earned);
+      onRoundComplete(earned, allCorrect);
     } else {
       setQuestionIndex((i) => i + 1);
       setSolved(false);

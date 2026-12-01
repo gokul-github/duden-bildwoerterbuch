@@ -20,7 +20,7 @@ import {
 } from './types/game';
 import { ARTICLE_THEMES, PLURAL_THEME } from './utils/articleTheme';
 import { playPopSound, speakGerman, stopSpeaking } from './utils/audio';
-import { pickNextStickerToUnlock } from './utils/gameHelpers';
+import { evaluateStickerUnlock } from './utils/gameHelpers';
 import {
   DEFAULT_PROGRESS,
   loadProgress,
@@ -62,6 +62,8 @@ export function App() {
   const [showParent, setShowParent] = useState(false);
   const [celebration, setCelebration] = useState<{
     starsEarned: number;
+    isAllCorrect: boolean;
+    perfectRoundsCount: number;
     newSticker: StickerDef | null;
   } | null>(null);
 
@@ -166,20 +168,31 @@ export function App() {
     });
   };
 
-  const handleRoundComplete = (starsEarned: number) => {
+  const handleRoundComplete = (starsEarned: number, isAllCorrect: boolean) => {
     const scopeId = activeChapter ? activeChapter.id : 'all';
-    const nextSticker = pickNextStickerToUnlock(scopeId, progress.unlockedStickers);
+    const { nextPerfectCount, unlockedSticker } = evaluateStickerUnlock(
+      progress.perfectRoundsTowardSticker,
+      isAllCorrect,
+      scopeId,
+      progress.unlockedStickers
+    );
 
     setProgress((prev) => ({
       ...prev,
       stars: prev.stars + starsEarned,
       completedRounds: prev.completedRounds + 1,
-      unlockedStickers: nextSticker
-        ? [...prev.unlockedStickers, nextSticker.id]
+      perfectRoundsTowardSticker: nextPerfectCount,
+      unlockedStickers: unlockedSticker
+        ? [...prev.unlockedStickers, unlockedSticker.id]
         : prev.unlockedStickers,
     }));
 
-    setCelebration({ starsEarned, newSticker: nextSticker });
+    setCelebration({
+      starsEarned,
+      isAllCorrect,
+      perfectRoundsCount: nextPerfectCount,
+      newSticker: unlockedSticker,
+    });
   };
 
   const handlePlayAgain = () => {
@@ -562,6 +575,8 @@ export function App() {
       {celebration && (
         <CelebrationModal
           starsEarned={celebration.starsEarned}
+          isAllCorrect={celebration.isAllCorrect}
+          perfectRoundsCount={celebration.perfectRoundsCount}
           newSticker={celebration.newSticker}
           settings={settings}
           onPlayAgain={handlePlayAgain}
@@ -572,6 +587,7 @@ export function App() {
       {showStickers && (
         <StickerBookModal
           unlockedStickers={progress.unlockedStickers}
+          perfectRoundsTowardSticker={progress.perfectRoundsTowardSticker}
           settings={settings}
           onClose={() => setShowStickers(false)}
         />

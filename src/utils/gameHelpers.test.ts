@@ -3,6 +3,7 @@ import { CHAPTERS, STICKERS, VOCAB_WORDS } from '../data/vocabulary';
 import { DEFAULT_PROGRESS, DEFAULT_SETTINGS } from './storage';
 import {
   buildFindChoices,
+  evaluateStickerUnlock,
   formatSpokenWord,
   getMasteryStats,
   getWordsForSession,
@@ -107,5 +108,27 @@ describe('Game Helper Mechanics', () => {
     const stats = getMasteryStats(DEFAULT_PROGRESS);
     expect(stats.totalWords).toBe(VOCAB_WORDS.length);
     expect(stats.practicedWords).toBe(0);
+  });
+
+  it('requires 3 all-correct rounds to unlock each sticker', () => {
+    // Imperfect round does not advance or unlock
+    const imperfect = evaluateStickerUnlock(1, false, 'zoo', DEFAULT_PROGRESS.unlockedStickers);
+    expect(imperfect.nextPerfectCount).toBe(1);
+    expect(imperfect.unlockedSticker).toBeNull();
+
+    // 1st and 2nd all-correct rounds increment counter without unlocking
+    const round1 = evaluateStickerUnlock(0, true, 'zoo', DEFAULT_PROGRESS.unlockedStickers);
+    expect(round1.nextPerfectCount).toBe(1);
+    expect(round1.unlockedSticker).toBeNull();
+
+    const round2 = evaluateStickerUnlock(round1.nextPerfectCount, true, 'zoo', DEFAULT_PROGRESS.unlockedStickers);
+    expect(round2.nextPerfectCount).toBe(2);
+    expect(round2.unlockedSticker).toBeNull();
+
+    // 3rd all-correct round unlocks a sticker and resets counter to 0
+    const round3 = evaluateStickerUnlock(round2.nextPerfectCount, true, 'zoo', DEFAULT_PROGRESS.unlockedStickers);
+    expect(round3.nextPerfectCount).toBe(0);
+    expect(round3.unlockedSticker).not.toBeNull();
+    expect(round3.unlockedSticker?.chapterId).toBe('zoo');
   });
 });

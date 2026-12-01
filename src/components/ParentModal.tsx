@@ -113,6 +113,13 @@ export const ParentModal: React.FC<ParentModalProps> = ({
                 </div>
               </div>
 
+              <div className="bg-purple-50 border border-purple-200 rounded-xl px-3.5 py-2 text-xs font-bold text-purple-800 flex items-center justify-between">
+                <span>Next Sticker Progress (requires 3 all-correct rounds):</span>
+                <span className="text-sm font-extrabold">
+                  {progress.perfectRoundsTowardSticker} / 3 🌟
+                </span>
+              </div>
+
               <div className="grid grid-cols-3 gap-3 pt-1">
                 {(['der', 'die', 'das'] as const).map((art) => {
                   const data = stats.byArticle[art];
